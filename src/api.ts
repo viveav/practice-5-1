@@ -7,7 +7,7 @@ interface BookDTO {
     title: string;
     author: string;
     year: number;
-    rating: number;
+    rating?: number;
 }
 
 function mapFromServer(dto: BookDTO): Book {
@@ -30,18 +30,48 @@ function mapToServer(book: Book): BookDTO {
     };
 }
 
+export function parseBookList(raw: unknown): Book[] {
+    if (!Array.isArray(raw)) {
+        throw new Error('Ожидался массив books');
+    }
+
+    return raw.map((item, index) => {
+        if (typeof item !== 'object' || item === null) {
+            throw new Error(`Элемент books[${index}] не является объектом`);
+        }
+
+        const record = item as Record<string, unknown>;
+
+        if (typeof record.id !== 'string') {
+            throw new Error(`Некорректное поле books[${index}].id`);
+        }
+        if (typeof record.title !== 'string') {
+            throw new Error(`Некорректное поле books[${index}].title`);
+        }
+        if (typeof record.author !== 'string') {
+            throw new Error(`Некорректное поле books[${index}].author`);
+        }
+        if (typeof record.year !== 'number' || Number.isNaN(record.year)) {
+            throw new Error(`Некорректное поле books[${index}].year`);
+        }
+        if (record.rating !== undefined && (typeof record.rating !== 'number' || Number.isNaN(record.rating))) {
+            throw new Error(`Некорректное поле books[${index}].rating`);
+        }
+
+        const dto = record as unknown as BookDTO;
+        return mapFromServer(dto);
+    });
+}
+
 export async function fetchBooks(): Promise<Book[]> {
-
     const response = await fetch(API_URL);
-
 
     if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
     }
 
-    const dtos: BookDTO[] = await response.json();
-
-    return dtos.map(mapFromServer);
+    const raw: unknown = await response.json();
+    return parseBookList(raw);
 }
 
 // Создание книги: POST-запрос одной записи
