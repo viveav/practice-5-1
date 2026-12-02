@@ -1,5 +1,6 @@
 import './styles.css';
-import { AsyncState, Book } from './task1-types';
+import { Book } from './task1-types';
+import { AsyncState, BookSource, initApp } from './loading';
 import { applyFilters, filterByAuthor, filterByMinYear } from './task3-filters';
 import { createBookFromForm } from "./task4-integration";
 import { filterByTitle, sortBooks } from './task5-utils';
@@ -170,7 +171,8 @@ function render(): void {
 
       const retryBtn = document.createElement('button');
       retryBtn.textContent = 'Повторить попытку';
-      retryBtn.onclick = () => void initApp();
+      retryBtn.addEventListener("click", reload);
+
 
       errorBlock.append(msgEl, retryBtn);
       bookList.replaceChildren(errorBlock);
@@ -183,21 +185,24 @@ function render(): void {
   }
 }
 
-async function initApp(): Promise<void> {
-  state = { status: 'loading' };
-  render();
+const memorySource: BookSource = {
+  async load() {
+    return [{ id: 'local-1', title: 'Солярис', authors: ['Станислав Лем'] }];
+  },
+};
 
-  try {
-    const fetchedBooks = await fetchBooks();
-    state = { status: 'success', data: fetchedBooks };
-  } catch (err: unknown) {
-    const errMessage = err instanceof Error ? err.message : 'Неизвестная ошибка';
-    state = { status: 'error', message: errMessage };
-  } finally {
-    render();
-  }
+const httpSource: BookSource = { load: fetchBooks };
+
+const source: BookSource = memorySource;
+const reload = () => initApp(source, publish);
+void reload();
+
+
+function publish(next: AsyncState<Book[]>) {
+  state = next;
+  if (next.status === "success") catalog = new BookCatalog("main", next.data);
+  render();
 }
-void initApp();
 
 
 // ============================================================
