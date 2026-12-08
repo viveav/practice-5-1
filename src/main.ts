@@ -198,6 +198,7 @@ const reload = () => initApp(source, publish);
 void reload();
 
 
+
 function publish(next: AsyncState<Book[]>) {
   state = next;
   if (next.status === "success") catalog = new BookCatalog("main", next.data);
@@ -236,3 +237,4 @@ form.addEventListener('submit', async (e) => {
 filterBtn.addEventListener('click', render);
 searchInput.addEventListener('input', render);
 sortBySelect.addEventListener('change', render);
+

@@ -12,13 +12,11 @@ export async function initApp(
    // 1. Опубликуйте loading до начала загрузки.
   publish({ status: 'loading' });
 
+  
   try {
-     // 2. Дождитесь source.load() и опубликуйте success с полученным массивом.
     const books = await source.load();
     publish({ status: 'success', data: books });
-  } catch (err: unknown) {
-    // 3. При отказе опубликуйте error с сообщением по правилам 4.1.
-    const message = err instanceof Error ? err.message : 'Неизвестная ошибка';
-    publish({ status: 'error', message });
+  } catch {
+    publish({ status: 'error', message: 'Сбой сети. Не удалось загрузить книги.' });
   }
 }
